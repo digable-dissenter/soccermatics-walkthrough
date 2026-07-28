@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Off-Ball Threat (OBxT) Evaluator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #334155; }
+        #pitch-container { position: relative; width: 100%; max-width: 800px; margin: 0 auto; aspect-ratio: 1.5; background-color: #4ade80; border: 2px solid #fff; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .line { position: absolute; background-color: rgba(255,255,255,0.5); }
+        .player { position: absolute; width: 24px; height: 24px; border-radius: 50%; transform: translate(-50%, -50%); cursor: grab; border: 2px solid white; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: bold; color: white; user-select: none; box-shadow: 0 2px 4px rgba(0,0,0,0.3); z-index: 10; }
+        .player:active { cursor: grabbing; }
+        #ball-carrier { background-color: #2563eb; } /* Blue */
+        #runner { background-color: #3b82f6; } /* Lighter Blue */
+        #defender { background-color: #ef4444; } /* Red */
+        
+        /* Pitch Markings */
+        .center-circle { position: absolute; top: 50%; left: 50%; width: 20%; height: 30%; border: 2px solid rgba(255,255,255,0.5); border-radius: 50%; transform: translate(-50%, -50%); }
+        .halfway-line { position: absolute; top: 0; left: 50%; width: 2px; height: 100%; background-color: rgba(255,255,255,0.5); transform: translateX(-50%); }
+        .penalty-box-left { position: absolute; top: 20%; left: 0; width: 16.5%; height: 60%; border: 2px solid rgba(255,255,255,0.5); border-left: none; }
+        .penalty-box-right { position: absolute; top: 20%; right: 0; width: 16.5%; height: 60%; border: 2px solid rgba(255,255,255,0.5); border-right: none; }
+        .goal-left { position: absolute; top: 38%; left: 0; width: 5%; height: 24%; border: 2px solid rgba(255,255,255,0.5); border-left: none; background: rgba(255,255,255,0.2); }
+        .goal-right { position: absolute; top: 38%; right: 0; width: 5%; height: 24%; border: 2px solid rgba(255,255,255,0.5); border-right: none; background: rgba(255,255,255,0.2); }
+    </style>
+</head>
+<body class="p-6 md:p-12 flex flex-col xl:flex-row gap-8 min-h-screen items-start justify-center">
+
+    <!-- Information Panel -->
+    <div class="w-full xl:w-1/3 bg-white p-6 rounded-xl shadow-lg border border-slate-200">
+        <h1 class="text-2xl font-bold text-slate-800 mb-2">Off-Ball Threat Evaluator</h1>
+        <p class="text-sm text-slate-500 mb-6">Drag the players to see how positioning affects the mathematical value of an off-ball run.</p>
+        
+        <div class="space-y-4 mb-6">
+            <div class="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                <div class="flex justify-between items-center mb-1">
+                    <span class="text-sm font-semibold text-slate-700">Pass Probability (PP)</span>
+                    <span id="val-pp" class="font-mono font-bold text-blue-600">0%</span>
+                </div>
+                <p class="text-xs text-slate-500">Likelihood the pass bypasses the defender.</p>
+                <div class="w-full bg-slate-200 h-2 mt-2 rounded overflow-hidden">
+                    <div id="bar-pp" class="bg-blue-500 h-full w-0 transition-all duration-200"></div>
+                </div>
+            </div>
+
+            <div class="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                <div class="flex justify-between items-center mb-1">
+                    <span class="text-sm font-semibold text-slate-700">Pitch Impact (PI) / xT</span>
+                    <span id="val-pi" class="font-mono font-bold text-emerald-600">0.00</span>
+                </div>
+                <p class="text-xs text-slate-500">Threat generated if ball is received at runner's location.</p>
+                <div class="w-full bg-slate-200 h-2 mt-2 rounded overflow-hidden">
+                    <div id="bar-pi" class="bg-emerald-500 h-full w-0 transition-all duration-200"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-6 bg-slate-800 rounded-xl text-white text-center shadow-inner relative overflow-hidden">
+            <div class="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-white to-transparent"></div>
+            <p class="text-sm font-medium text-slate-300 uppercase tracking-wider relative z-10">Total Off-Ball Threat (OBxT)</p>
+            <p class="text-xs text-slate-400 mb-2 relative z-10">PP × PI</p>
+            <p id="val-obxt" class="text-5xl font-black text-white relative z-10">0.000</p>
+        </div>
+        
+        <div class="mt-6 text-xs text-slate-500 italic">
+            * Attack direction: Left to Right.<br/>
+            * PI increases as the runner nears the center of the right penalty box.<br/>
+            * PP decreases if the defender gets closer to the passing lane or the pass gets too long.
+        </div>
+    </div>
+
+    <!-- Pitch Visualization -->
+    <div class="w-full xl:w-2/3">
+        <div id="pitch-container" class="rounded-xl">
+            <!-- Markings -->
+            <div class="halfway-line"></div>
+            <div class="center-circle"></div>
+            <div class="penalty-box-left"></div>
+            <div class="penalty-box-right"></div>
+            <div class="goal-left"></div>
+            <div class="goal-right"></div>
+            
+            <!-- SVG Overlay for Pass Line and Impact Heat -->
+            <svg id="svg-overlay" class="absolute top-0 left-0 w-full h-full pointer-events-none z-0">
+                <defs>
+                    <radialGradient id="target-glow" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="rgba(239, 68, 68, 0.4)" />
+                        <stop offset="100%" stop-color="rgba(239, 68, 68, 0)" />
+                    </radialGradient>
+                </defs>
+                <circle id="impact-halo" cx="0" cy="0" r="100" fill="url(#target-glow)"></circle>
+                <line id="pass-line" x1="0" y1="0" x2="0" y2="0" stroke="white" stroke-width="2" stroke-dasharray="5,5"></line>
+                <line id="defend-line" x1="0" y1="0" x2="0" y2="0" stroke="rgba(239, 68, 68, 0.8)" stroke-width="2"></line>
+            </svg>
+
+            <!-- Draggable Players -->
+            <div id="ball-carrier" class="player" style="left: 30%; top: 50%;">BC</div>
+            <div id="runner" class="player" style="left: 70%; top: 20%;">R</div>
+            <div id="defender" class="player" style="left: 50%; top: 35%;">D</div>
+        </div>
+    </div>
+
+    <script>
+        const pitch = document.getElementById('pitch-container');
+        const carrier = document.getElementById('ball-carrier');
+        const runner = document.getElementById('runner');
+        const defender = document.getElementById('defender');
+        
+        const passLine = document.getElementById('pass-line');
+        const defendLine = document.getElementById('defend-line');
+        const impactHalo = document.getElementById('impact-halo');
+        
+        const uiPP = document.getElementById('val-pp');
+        const uiPI = document.getElementById('val-pi');
+        const uiOBxT = document.getElementById('val-obxt');
+        const barPP = document.getElementById('bar-pp');
+        const barPI = document.getElementById('bar-pi');
+
+        // Target coordinates (Center of the right goal)
+        const TARGET_X = 100; // Percentage
+        const TARGET_Y = 50;  // Percentage
+
+        let activePlayer = null;
+
+        // Initialize drag events
+        [carrier, runner, defender].forEach(player => {
+            player.addEventListener('mousedown', startDrag);
+            player.addEventListener('touchstart', startDrag, {passive: false});
+        });
+
+        document.addEventListener('mousemove', drag);
+        document.addEventListener('touchmove', drag, {passive: false});
+        document.addEventListener('mouseup', stopDrag);
+        document.addEventListener('touchend', stopDrag);
+
+        function startDrag(e) {
+            if (e.type === 'touchstart') e.preventDefault();
+            activePlayer = e.target;
+        }
+
+        function drag(e) {
+            if (!activePlayer) return;
+            
+            const rect = pitch.getBoundingClientRect();
+            let clientX = e.clientX || (e.touches && e.touches[0].clientX);
+            let clientY = e.clientY || (e.touches && e.touches[0].clientY);
+            
+            let x = ((clientX - rect.left) / rect.width) * 100;
+            let y = ((clientY - rect.top) / rect.height) * 100;
+            
+            // Constrain to pitch bounds
+            x = Math.max(0, Math.min(100, x));
+            y = Math.max(0, Math.min(100, y));
+
+            activePlayer.style.left = `${x}%`;
+            activePlayer.style.top = `${y}%`;
+            
+            updateModel();
+        }
+
+        function stopDrag() {
+            activePlayer = null;
+        }
+
+        function getCoords(element) {
+            return {
+                x: parseFloat(element.style.left),
+                y: parseFloat(element.style.top)
+            };
+        }
+
+        // Distance from a point to a line segment
+        function distToSegment(px, py, x1, y1, x2, y2) {
+            let dx = x2 - x1;
+            let dy = y2 - y1;
+            let lengthSquared = dx * dx + dy * dy;
+            if (lengthSquared === 0) return Math.hypot(px - x1, py - y1);
+            
+            let t = ((px - x1) * dx + (py - y1) * dy) / lengthSquared;
+            t = Math.max(0, Math.min(1, t));
+            
+            let projX = x1 + t * dx;
+            let projY = y1 + t * dy;
+            
+            return {
+                dist: Math.hypot(px - projX, py - projY),
+                projX: projX,
+                projY: projY
+            };
+        }
+
+        function updateModel() {
+            const cPos = getCoords(carrier);
+            const rPos = getCoords(runner);
+            const dPos = getCoords(defender);
+
+            // 1. Update SVG Graphics
+            passLine.setAttribute('x1', `${cPos.x}%`);
+            passLine.setAttribute('y1', `${cPos.y}%`);
+            passLine.setAttribute('x2', `${rPos.x}%`);
+            passLine.setAttribute('y2', `${rPos.y}%`);
+
+            const segmentInfo = distToSegment(dPos.x, dPos.y, cPos.x, cPos.y, rPos.x, rPos.y);
+            defendLine.setAttribute('x1', `${dPos.x}%`);
+            defendLine.setAttribute('y1', `${dPos.y}%`);
+            defendLine.setAttribute('x2', `${segmentInfo.projX}%`);
+            defendLine.setAttribute('y2', `${segmentInfo.projY}%`);
+
+            // Position the Impact Halo around the runner
+            impactHalo.setAttribute('cx', `${rPos.x}%`);
+            impactHalo.setAttribute('cy', `${rPos.y}%`);
+
+            // 2. Calculate Pass Probability (PP)
+            // Based on defender distance to the passing lane and total pass length
+            const passLength = Math.hypot(rPos.x - cPos.x, rPos.y - cPos.y);
+            const defDistance = segmentInfo.dist;
+            
+            // Simple heuristic: If defender is within 2 units, PP drops near 0. If > 15 units, PP nears 100.
+            // Long passes also slightly degrade PP.
+            let prob = (defDistance - 2) / 15;
+            prob = Math.max(0.05, Math.min(0.98, prob)); // Base range 5% to 98%
+            prob = prob * Math.max(0.4, (1 - (passLength / 120))); // Degradation for length
+            
+            // 3. Calculate Pitch Impact (PI) / Expected Threat
+            // Based on proximity to the center of the opponent's goal (100, 50)
+            const distToGoal = Math.hypot(rPos.x - TARGET_X, rPos.y - TARGET_Y);
+            // Max impact near goal (dist ~ 0) -> 0.30. Min impact far away -> ~0.00
+            let impact = 0.30 * Math.exp(-distToGoal / 25);
+            impact = Math.max(0, Math.min(0.35, impact));
+
+            // Adjust Halo size based on Impact
+            impactHalo.setAttribute('r', `${impact * 400}%`);
+
+            // 4. Calculate Total OBxT
+            const obxt = prob * impact;
+
+            // 5. Update UI
+            uiPP.innerText = `${(prob * 100).toFixed(1)}%`;
+            uiPI.innerText = impact.toFixed(3);
+            uiOBxT.innerText = obxt.toFixed(4);
+
+            barPP.style.width = `${prob * 100}%`;
+            // Scale PI bar relative to max expected ~0.30
+            barPI.style.width = `${Math.min(100, (impact / 0.30) * 100)}%`;
+
+            // Change Pass Line color based on risk
+            if (prob < 0.4) {
+                passLine.setAttribute('stroke', '#ef4444'); // Red
+            } else if (prob < 0.7) {
+                passLine.setAttribute('stroke', '#eab308'); // Yellow
+            } else {
+                passLine.setAttribute('stroke', '#4ade80'); // Green
+            }
+        }
+
+        // Initial setup
+        updateModel();
+    </script>
+</body>
+</html>

@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Football Match Simulator</title>
+    <!-- Load Tailwind CSS for rapid styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load D3.js for data visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+    <!-- Basic styling and specific component styles -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* Tailwind slate-50 */
+            color: #334155; /* Tailwind slate-700 */
+        }
+        /* Style for the histogram bars */
+        .bar {
+            fill: #60a5fa; /* Tailwind blue-400 */
+            stroke: #2563eb; /* Tailwind blue-600 */
+            stroke-width: 1px;
+            opacity: 0.8;
+            transition: all 0.3s ease;
+        }
+        .bar:hover {
+            fill: #3b82f6; /* Tailwind blue-500 */
+            opacity: 1;
+        }
+        /* Style for the theoretical Poisson curve */
+        .poisson-line {
+            fill: none;
+            stroke: #ef4444; /* Tailwind red-500 */
+            stroke-width: 3px;
+            stroke-dasharray: 5, 5;
+        }
+        .poisson-dot {
+            fill: #ef4444;
+            r: 4;
+        }
+        /* Custom styles for range sliders to match typical modern UI */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #2563eb;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #cbd5e1;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body class="p-6 flex flex-col items-center min-h-screen">
+
+    <div class="w-full max-w-4xl bg-white rounded-xl shadow-lg p-6 flex flex-col gap-6">
+        
+        <div class="text-center">
+            <h1 class="text-2xl font-bold text-slate-800">Match Goal Simulator</h1>
+            <p class="text-sm text-slate-500 mt-1">Simulate seasons based on goal rates to see the Poisson distribution emerge.</p>
+        </div>
+
+        <!-- Controls Section -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 bg-slate-50 p-4 rounded-lg border border-slate-200">
+            
+            <!-- Average Goals Input -->
+            <div class="flex flex-col gap-2">
+                <div class="flex justify-between items-center">
+                    <label for="avgGoals" class="text-sm font-semibold text-slate-700">Average Goals per Match (λ)</label>
+                    <span id="avgGoalsValue" class="text-sm font-mono font-bold text-blue-600 bg-blue-100 px-2 py-1 rounded">2.79</span>
+                </div>
+                <input type="range" id="avgGoals" min="1.0" max="5.0" step="0.1" value="2.79">
+                <p class="text-xs text-slate-400">Higher values shift the curve right (more goals).</p>
+            </div>
+
+            <!-- Number of Matches Input -->
+            <div class="flex flex-col gap-2">
+                <div class="flex justify-between items-center">
+                    <label for="numMatches" class="text-sm font-semibold text-slate-700">Matches to Simulate</label>
+                    <span id="numMatchesValue" class="text-sm font-mono font-bold text-blue-600 bg-blue-100 px-2 py-1 rounded">380</span>
+                </div>
+                <input type="range" id="numMatches" min="10" max="5000" step="10" value="380">
+                <p class="text-xs text-slate-400">Higher values smooth the distribution (Law of Large Numbers).</p>
+            </div>
+
+        </div>
+
+        <!-- Action Button -->
+        <div class="flex justify-center">
+            <button id="simulateBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-8 rounded-full shadow-md transition duration-200 transform hover:scale-105 active:scale-95 flex items-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                Simulate Season
+            </button>
+        </div>
+
+        <!-- Chart Container -->
+        <div class="relative w-full h-[400px] border border-slate-200 rounded-lg overflow-hidden bg-white">
+            <div id="chart" class="w-full h-full"></div>
+            <!-- Legend overlay -->
+            <div class="absolute top-4 right-4 bg-white/90 backdrop-blur-sm p-3 rounded shadow border border-slate-200 text-xs flex flex-col gap-2">
+                <div class="flex items-center gap-2">
+                    <div class="w-4 h-4 bg-blue-400 border border-blue-600 opacity-80 rounded-sm"></div>
+                    <span>Simulated Matches</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <svg width="16" height="4"><line x1="0" y1="2" x2="16" y2="2" stroke="#ef4444" stroke-width="2" stroke-dasharray="3,3"></line></svg>
+                    <span>Theoretical Poisson</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary Stats -->
+        <div id="statsPanel" class="grid grid-cols-3 gap-4 text-center hidden">
+             <div class="bg-slate-50 p-3 rounded border border-slate-200">
+                 <p class="text-xs text-slate-500 uppercase tracking-wide">Total Goals</p>
+                 <p id="statTotalGoals" class="text-lg font-bold text-slate-800">-</p>
+             </div>
+             <div class="bg-slate-50 p-3 rounded border border-slate-200">
+                 <p class="text-xs text-slate-500 uppercase tracking-wide">Actual Avg/Match</p>
+                 <p id="statAvgGoals" class="text-lg font-bold text-slate-800">-</p>
+             </div>
+             <div class="bg-slate-50 p-3 rounded border border-slate-200">
+                 <p class="text-xs text-slate-500 uppercase tracking-wide">Most Common</p>
+                 <p id="statMode" class="text-lg font-bold text-slate-800">-</p>
+             </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- Utility Functions ---
+
+        // Factorial function needed for exact Poisson calculation
+        function factorial(n) {
+            if (n === 0 || n === 1) return 1;
+            let result = 1;
+            for (let i = 2; i <= n; i++) {
+                result *= i;
+            }
+            return result;
+        }
+
+        // Calculate theoretical Poisson probability P(k events | lambda)
+        function poissonProbability(k, lambda) {
+            return (Math.pow(lambda, k) * Math.exp(-lambda)) / factorial(k);
+        }
+
+        // Simulate a single match using binomial approximation (90 minutes)
+        // Matches the python script logic
+        function simulateMatch(avgGoals) {
+            const minutes = 90;
+            const probPerMinute = avgGoals / minutes;
+            let goals = 0;
+            
+            for (let m = 0; m < minutes; m++) {
+                if (Math.random() < probPerMinute) {
+                    goals++;
+                }
+            }
+            return goals;
+        }
+
+        // --- UI Setup ---
+        const avgInput = document.getElementById('avgGoals');
+        const numInput = document.getElementById('numMatches');
+        const avgDisplay = document.getElementById('avgGoalsValue');
+        const numDisplay = document.getElementById('numMatchesValue');
+        const simButton = document.getElementById('simulateBtn');
+        const statsPanel = document.getElementById('statsPanel');
+
+        // Update displays when sliders move
+        avgInput.addEventListener('input', (e) => avgDisplay.textContent = parseFloat(e.target.value).toFixed(2));
+        numInput.addEventListener('input', (e) => numDisplay.textContent = e.target.value);
+
+        // --- D3 Chart Setup ---
+        const chartDiv = document.getElementById('chart');
+        const margin = { top: 20, right: 20, bottom: 40, left: 50 };
+        
+        let svg, g, x, y, xAxis, yAxis;
+
+        function initChart() {
+            const width = chartDiv.clientWidth;
+            const height = chartDiv.clientHeight;
+            const innerWidth = width - margin.left - margin.right;
+            const innerHeight = height - margin.top - margin.bottom;
+
+            chartDiv.innerHTML = ''; // Clear previous
+
+            svg = d3.select('#chart')
+                .append('svg')
+                .attr('width', width)
+                .attr('height', height);
+
+            g = svg.append('g')
+                .attr('transform', `translate(${margin.left},${margin.top})`);
+
+            // X scale (0 to 10 goals)
+            x = d3.scaleBand()
+                .domain(d3.range(11))
+                .range([0, innerWidth])
+                .padding(0.1);
+
+            // Y scale (0 to max frequency, will update dynamically)
+            y = d3.scaleLinear()
+                .range([innerHeight, 0]);
+
+            // Axes
+            xAxis = g.append('g')
+                .attr('class', 'x-axis')
+                .attr('transform', `translate(0,${innerHeight})`)
+                .call(d3.axisBottom(x));
+            
+            // X Axis label
+            g.append("text")             
+              .attr("transform", `translate(${innerWidth/2}, ${innerHeight + margin.top + 15})`)
+              .style("text-anchor", "middle")
+              .style("font-size", "12px")
+              .style("fill", "#64748b")
+              .text("Goals Scored in Match");
+
+            yAxis = g.append('g')
+                .attr('class', 'y-axis');
+
+            // Y Axis label
+            g.append("text")
+              .attr("transform", "rotate(-90)")
+              .attr("y", 0 - margin.left)
+              .attr("x", 0 - (innerHeight / 2))
+              .attr("dy", "1em")
+              .style("text-anchor", "middle")
+              .style("font-size", "12px")
+              .style("fill", "#64748b")
+              .text("Number of Matches");
+        }
+
+        // --- Main Simulation and Render Loop ---
+        function runSimulation() {
+            const lambda = parseFloat(avgInput.value);
+            const nMatches = parseInt(numInput.value);
+
+            // 1. Run Simulation
+            const results = Array(11).fill(0); // Bins for 0-10 goals
+            let totalGoals = 0;
+            
+            for(let i = 0; i < nMatches; i++) {
+                let goals = simulateMatch(lambda);
+                totalGoals += goals;
+                // Cap at 10 for visualization purposes
+                let bin = Math.min(goals, 10);
+                results[bin]++;
+            }
+
+            // Prepare data for D3
+            const simData = results.map((count, goals) => ({ goals, count }));
+
+            // 2. Calculate Theoretical Poisson curve
+            // Note: Multiplying probability by nMatches gives expected count
+            const theoreticalData = d3.range(11).map(k => ({
+                goals: k,
+                expected: poissonProbability(k, lambda) * nMatches
+            }));
+
+            // Update Stats UI
+            const actualAvg = (totalGoals / nMatches).toFixed(2);
+            // Find mode
+            let modeGoal = 0;
+            let maxCount = -1;
+            results.forEach((c, g) => { if(c > maxCount) { maxCount = c; modeGoal = g;} });
+
+            document.getElementById('statTotalGoals').textContent = totalGoals;
+            document.getElementById('statAvgGoals').textContent = actualAvg;
+            document.getElementById('statMode').textContent = modeGoal;
+            statsPanel.classList.remove('hidden');
+
+
+            // 3. Update D3 Chart
+            const height = chartDiv.clientHeight - margin.top - margin.bottom;
+
+            // Update Y domain based on max of simulated OR theoretical
+            const maxVal = d3.max([
+                d3.max(simData, d => d.count),
+                d3.max(theoreticalData, d => d.expected)
+            ]);
+            // Add a little headroom
+            y.domain([0, maxVal * 1.1]).nice();
+
+            // Animate Y axis
+            yAxis.transition().duration(500).call(d3.axisLeft(y).ticks(5));
+
+            // Data bind bars
+            const bars = g.selectAll('.bar')
+                .data(simData, d => d.goals);
+
+            // Enter + Update bars
+            bars.enter()
+                .append('rect')
+                .attr('class', 'bar')
+                .attr('x', d => x(d.goals))
+                .attr('width', x.bandwidth())
+                .attr('y', height) // start from bottom
+                .attr('height', 0)
+                .merge(bars)
+                .transition()
+                .duration(500)
+                .attr('x', d => x(d.goals))
+                .attr('width', x.bandwidth())
+                .attr('y', d => y(d.count))
+                .attr('height', d => height - y(d.count));
+
+            // Draw theoretical line
+            const lineGenerator = d3.line()
+                .x(d => x(d.goals) + x.bandwidth() / 2)
+                .y(d => y(d.expected))
+                .curve(d3.curveMonotoneX); // Smooth curve
+
+            // Bind line path
+            const path = g.selectAll('.poisson-line')
+                .data([theoreticalData]);
+
+            path.enter()
+                .append('path')
+                .attr('class', 'poisson-line')
+                .merge(path)
+                .transition()
+                .duration(500)
+                .attr('d', lineGenerator);
+
+            // Bind dots for theoretical curve
+            const dots = g.selectAll('.poisson-dot')
+                .data(theoreticalData);
+            
+            dots.enter()
+                .append('circle')
+                .attr('class', 'poisson-dot')
+                .attr('cx', d => x(d.goals) + x.bandwidth() / 2)
+                .attr('cy', height)
+                .merge(dots)
+                .transition()
+                .duration(500)
+                .attr('cx', d => x(d.goals) + x.bandwidth() / 2)
+                .attr('cy', d => y(d.expected));
+        }
+
+        // Initialize on load
+        window.addEventListener('resize', () => {
+            initChart();
+            runSimulation();
+        });
+        
+        initChart();
+        runSimulation();
+
+        // Run on button click
+        simButton.addEventListener('click', runSimulation);
+
+    </script>
+</body>
+</html>

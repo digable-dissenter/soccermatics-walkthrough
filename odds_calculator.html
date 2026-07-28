@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Poisson Match Odds Calculator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- D3.js -->
+    <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9; /* slate-100 */
+            color: #1e293b; /* slate-800 */
+        }
+        /* Custom range slider styling */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            cursor: pointer;
+            margin-top: -7px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        input[type=range].home-slider::-webkit-slider-thumb { background: #3b82f6; }
+        input[type=range].away-slider::-webkit-slider-thumb { background: #ef4444; }
+        
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #cbd5e1;
+            border-radius: 2px;
+        }
+        
+        /* Tooltip style */
+        .tooltip {
+            position: absolute;
+            text-align: center;
+            padding: 8px;
+            font-size: 12px;
+            background: #1e293b;
+            color: white;
+            border-radius: 4px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+            z-index: 10;
+        }
+        
+        /* Grid cell transitions */
+        rect.grid-cell {
+            transition: fill 0.3s ease;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 flex flex-col items-center min-h-screen">
+
+    <div class="w-full max-w-5xl bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col md:flex-row">
+        
+        <!-- Sidebar Controls -->
+        <div class="w-full md:w-1/3 bg-slate-50 p-6 border-b md:border-b-0 md:border-r border-slate-200 flex flex-col gap-6">
+            <div>
+                <h1 class="text-2xl font-extrabold text-slate-800 tracking-tight">Match Odds Predictor</h1>
+                <p class="text-sm text-slate-500 mt-2">Bivariate Poisson Model for Scoreline Probabilities</p>
+            </div>
+
+            <div class="space-y-6">
+                <!-- Home Team Input -->
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                    <div class="flex justify-between items-center mb-2">
+                        <label class="text-sm font-bold text-slate-700">Home Team xG (λ)</label>
+                        <span id="homeXGValue" class="text-sm font-mono font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded">1.5</span>
+                    </div>
+                    <input type="range" id="homeXG" class="home-slider" min="0.1" max="4.0" step="0.1" value="1.5">
+                </div>
+
+                <!-- Away Team Input -->
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                    <div class="flex justify-between items-center mb-2">
+                        <label class="text-sm font-bold text-slate-700">Away Team xG (λ)</label>
+                        <span id="awayXGValue" class="text-sm font-mono font-bold text-red-600 bg-red-50 px-2 py-1 rounded">1.1</span>
+                    </div>
+                    <input type="range" id="awayXG" class="away-slider" min="0.1" max="4.0" step="0.1" value="1.1">
+                </div>
+            </div>
+            
+            <div class="mt-auto">
+                <div class="text-xs text-slate-500 bg-slate-100 p-3 rounded text-center">
+                    Calculates <code class="bg-slate-200 px-1 rounded">P(x) = (λ^x * e^-λ) / x!</code> for both teams independently.
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Visualization Area -->
+        <div class="w-full md:w-2/3 p-6 flex flex-col">
+            
+            <!-- Summary Result Boxes -->
+            <div class="grid grid-cols-3 gap-4 mb-6">
+                <div class="bg-blue-50 border-l-4 border-blue-500 p-3 rounded shadow-sm text-center">
+                    <p class="text-xs font-bold text-blue-800 uppercase">Home Win (1)</p>
+                    <p id="probHome" class="text-2xl md:text-3xl font-black text-blue-600">--%</p>
+                    <p id="oddsHome" class="text-xs text-slate-500 font-mono mt-1">Odds: --</p>
+                </div>
+                <div class="bg-slate-100 border-l-4 border-slate-400 p-3 rounded shadow-sm text-center">
+                    <p class="text-xs font-bold text-slate-600 uppercase">Draw (X)</p>
+                    <p id="probDraw" class="text-2xl md:text-3xl font-black text-slate-700">--%</p>
+                    <p id="oddsDraw" class="text-xs text-slate-500 font-mono mt-1">Odds: --</p>
+                </div>
+                <div class="bg-red-50 border-l-4 border-red-500 p-3 rounded shadow-sm text-center">
+                    <p class="text-xs font-bold text-red-800 uppercase">Away Win (2)</p>
+                    <p id="probAway" class="text-2xl md:text-3xl font-black text-red-600">--%</p>
+                    <p id="oddsAway" class="text-xs text-slate-500 font-mono mt-1">Odds: --</p>
+                </div>
+            </div>
+
+            <!-- Heatmap Container -->
+            <div class="flex-grow flex flex-col items-center justify-center relative">
+                <h3 class="text-center font-semibold text-slate-700 mb-2">Exact Scoreline Probabilities</h3>
+                <div id="heatmap" class="w-full max-w-md aspect-square relative"></div>
+                <!-- Tooltip div -->
+                <div id="tooltip" class="tooltip"></div>
+            </div>
+            
+        </div>
+    </div>
+
+    <script>
+        // Mathematical Functions
+        function factorial(n) {
+            if (n === 0 || n === 1) return 1;
+            let res = 1;
+            for (let i = 2; i <= n; i++) res *= i;
+            return res;
+        }
+
+        function poisson(k, lambda) {
+            return (Math.pow(lambda, k) * Math.exp(-lambda)) / factorial(k);
+        }
+
+        // Constants
+        const MAX_GOALS = 5; // Grid goes from 0 to 5 goals
+        
+        // UI Elements
+        const homeSlider = document.getElementById('homeXG');
+        const awaySlider = document.getElementById('awayXG');
+        const homeLabel = document.getElementById('homeXGValue');
+        const awayLabel = document.getElementById('awayXGValue');
+        
+        // Stat elements
+        const statHomeProb = document.getElementById('probHome');
+        const statDrawProb = document.getElementById('probDraw');
+        const statAwayProb = document.getElementById('probAway');
+        const statHomeOdds = document.getElementById('oddsHome');
+        const statDrawOdds = document.getElementById('oddsDraw');
+        const statAwayOdds = document.getElementById('oddsAway');
+
+        // D3 Setup
+        const container = document.getElementById('heatmap');
+        const tooltip = d3.select('#tooltip');
+        const margin = { top: 10, right: 10, bottom: 40, left: 40 };
+        let svg, g, xScale, yScale, colorScale;
+
+        function initHeatmap() {
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            const innerWidth = width - margin.left - margin.right;
+            const innerHeight = height - margin.top - margin.bottom;
+
+            container.innerHTML = '';
+            
+            svg = d3.select('#heatmap')
+                .append('svg')
+                .attr('width', width)
+                .attr('height', height);
+
+            g = svg.append('g')
+                .attr('transform', `translate(${margin.left},${margin.top})`);
+
+            // Scales
+            const domain = d3.range(MAX_GOALS + 1);
+            
+            xScale = d3.scaleBand()
+                .domain(domain)
+                .range([0, innerWidth])
+                .padding(0.05);
+
+            // Invert Y scale so 0 is at bottom
+            yScale = d3.scaleBand()
+                .domain(domain.slice().reverse()) 
+                .range([0, innerHeight])
+                .padding(0.05);
+
+            // Color scale (Reds color scheme like the syllabus)
+            colorScale = d3.scaleSequential(d3.interpolateReds)
+                .domain([0, 0.15]); // Max typical prob is around 12-15%
+
+            // Axes
+            g.append('g')
+                .attr('transform', `translate(0,${innerHeight})`)
+                .call(d3.axisBottom(xScale).tickSize(0).tickPadding(8))
+                .select('.domain').remove();
+
+            g.append('g')
+                .call(d3.axisLeft(yScale).tickSize(0).tickPadding(8))
+                .select('.domain').remove();
+
+            // Axis Labels
+            g.append('text')
+                .attr('x', innerWidth / 2)
+                .attr('y', innerHeight + 35)
+                .attr('text-anchor', 'middle')
+                .style('font-size', '12px')
+                .style('font-weight', 'bold')
+                .style('fill', '#ef4444') // Red for away
+                .text('Away Goals');
+
+            g.append('text')
+                .attr('transform', 'rotate(-90)')
+                .attr('x', -innerHeight / 2)
+                .attr('y', -25)
+                .attr('text-anchor', 'middle')
+                .style('font-size', '12px')
+                .style('font-weight', 'bold')
+                .style('fill', '#3b82f6') // Blue for home
+                .text('Home Goals');
+        }
+
+        function updateModel() {
+            const lambdaH = parseFloat(homeSlider.value);
+            const lambdaA = parseFloat(awaySlider.value);
+            
+            // Update labels
+            homeLabel.textContent = lambdaH.toFixed(1);
+            awayLabel.textContent = lambdaA.toFixed(1);
+
+            let data = [];
+            let probH = 0, probD = 0, probA = 0;
+            let maxProb = 0;
+
+            // Generate Matrix Data
+            for (let h = 0; h <= MAX_GOALS; h++) {
+                for (let a = 0; a <= MAX_GOALS; a++) {
+                    const p = poisson(h, lambdaH) * poisson(a, lambdaA);
+                    
+                    data.push({
+                        homeG: h,
+                        awayG: a,
+                        prob: p
+                    });
+
+                    if (p > maxProb) maxProb = p;
+
+                    // Aggregate 1X2 Probabilities
+                    if (h > a) probH += p;
+                    else if (h === a) probD += p;
+                    else probA += p;
+                }
+            }
+
+            // Adjust color scale domain dynamically based on max probability
+            colorScale.domain([0, maxProb]);
+
+            // Format Decimal Odds
+            const oddsFormat = val => (1 / val).toFixed(2);
+            
+            statHomeProb.textContent = (probH * 100).toFixed(1) + '%';
+            statDrawProb.textContent = (probD * 100).toFixed(1) + '%';
+            statAwayProb.textContent = (probA * 100).toFixed(1) + '%';
+            
+            statHomeOdds.textContent = `Fair Odds: ${oddsFormat(probH)}`;
+            statDrawOdds.textContent = `Fair Odds: ${oddsFormat(probD)}`;
+            statAwayOdds.textContent = `Fair Odds: ${oddsFormat(probA)}`;
+
+            // Render Heatmap Grid
+            const cells = g.selectAll('.grid-cell')
+                .data(data, d => `${d.homeG}-${d.awayG}`);
+
+            // Enter
+            const cellsEnter = cells.enter()
+                .append('g')
+                .attr('class', 'cell-group')
+                .attr('transform', d => `translate(${xScale(d.awayG)},${yScale(d.homeG)})`);
+
+            cellsEnter.append('rect')
+                .attr('class', 'grid-cell rounded-sm')
+                .attr('width', xScale.bandwidth())
+                .attr('height', yScale.bandwidth())
+                .attr('rx', 4)
+                .attr('fill', d => colorScale(d.prob))
+                // Interaction
+                .on('mouseover', function(event, d) {
+                    d3.select(this).attr('stroke', '#1e293b').attr('stroke-width', 2);
+                    tooltip.transition().duration(200).style('opacity', .9);
+                    tooltip.html(`Score: <b>${d.homeG} - ${d.awayG}</b><br/>Prob: ${(d.prob*100).toFixed(2)}%`)
+                        .style('left', (event.pageX + 10) + 'px')
+                        .style('top', (event.pageY - 28) + 'px');
+                })
+                .on('mouseout', function(d) {
+                    d3.select(this).attr('stroke', 'none');
+                    tooltip.transition().duration(500).style('opacity', 0);
+                });
+
+            // Add text inside cells
+            cellsEnter.append('text')
+                .attr('class', 'cell-text pointer-events-none')
+                .attr('x', xScale.bandwidth() / 2)
+                .attr('y', yScale.bandwidth() / 2)
+                .attr('dy', '.35em')
+                .attr('text-anchor', 'middle')
+                .style('font-size', '11px')
+                .style('font-weight', '500')
+                .style('fill', d => d.prob > (maxProb * 0.5) ? '#fff' : '#475569');
+
+            // Update Rects
+            g.selectAll('.grid-cell')
+                .data(data)
+                .attr('fill', d => colorScale(d.prob));
+
+            // Update Texts
+            g.selectAll('.cell-text')
+                .data(data)
+                .text(d => (d.prob * 100).toFixed(1))
+                .style('fill', d => d.prob > (maxProb * 0.5) ? '#fff' : '#475569');
+        }
+
+        // Event Listeners
+        homeSlider.addEventListener('input', updateModel);
+        awaySlider.addEventListener('input', updateModel);
+        window.addEventListener('resize', () => {
+            initHeatmap();
+            updateModel();
+        });
+
+        // Initialize
+        initHeatmap();
+        updateModel();
+    </script>
+</body>
+</html>
