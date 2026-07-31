@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Soccermatics | Football Data & Modelling Course</title>
+    <meta name="description" content="Soccermatics course overview, learning outcomes, and interactive football modelling tools." />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            background: linear-gradient(180deg, #f8fafc 0%, #eef6ff 100%);
+            color: #0f172a;
+        }
+        .hero-glow {
+            background: radial-gradient(circle at top left, rgba(59,130,246,0.18), transparent 35%),
+                        radial-gradient(circle at bottom right, rgba(16,185,129,0.14), transparent 30%);
+        }
+        .glass {
+            background: rgba(255,255,255,0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(148,163,184,0.2);
+        }
+        .course-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .course-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08);
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <header class="hero-glow border-b border-slate-200">
+        <nav class="max-w-7xl mx-auto px-4 py-5 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-emerald-500 flex items-center justify-center text-white font-black">S</div>
+                <div>
+                    <div class="text-xl font-black tracking-tight">Soccermatics</div>
+                    <div class="text-[10px] uppercase tracking-[0.24em] text-slate-500">Football data science</div>
+                </div>
+            </div>
+            <div class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-700">
+                <a href="#about" class="hover:text-blue-600">About</a>
+                <a href="#paths" class="hover:text-blue-600">Study paths</a>
+                <a href="#content" class="hover:text-blue-600">Course content</a>
+                <a href="#tools" class="hover:text-blue-600">Interactive tools</a>
+            </div>
+        </nav>
+
+        <div class="max-w-7xl mx-auto px-4 pb-18 pt-8 md:pb-20 md:pt-12">
+            <div class="grid lg:grid-cols-[1.2fr_0.8fr] gap-10 items-center">
+                <div>
+                    <span class="inline-flex items-center px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-semibold uppercase tracking-[0.2em]">Course overview</span>
+                    <h1 class="mt-6 text-4xl md:text-6xl font-black tracking-tight text-slate-900 leading-tight">Learn football through mathematics, statistics and machine learning.</h1>
+                    <p class="mt-6 max-w-2xl text-lg text-slate-600">
+                        This course is the most comprehensive education available on how to work with football data. We learn how to understand the game using mathematical modelling, statistical reasoning and modern analytics.
+                    </p>
+                    <div class="mt-8 flex flex-wrap gap-4">
+                        <a href="#tools" class="inline-flex items-center px-6 py-3 rounded-full bg-blue-600 text-white font-semibold shadow-lg shadow-blue-600/20 hover:bg-blue-700 transition">Explore the tools</a>
+                        <a href="#about" class="inline-flex items-center px-6 py-3 rounded-full border border-slate-300 bg-white text-slate-700 font-semibold hover:border-slate-400 transition">Read the course</a>
+                    </div>
+                </div>
+
+                <div class="glass rounded-3xl p-6 md:p-8 shadow-xl shadow-slate-200/60">
+                    <div class="rounded-2xl bg-slate-900 text-white p-5">
+                        <div class="flex items-center justify-between text-xs uppercase tracking-[0.2em] text-slate-400">
+                            <span>Course profile</span>
+                            <span>2024/2025</span>
+                        </div>
+                        <div class="mt-6 space-y-4">
+                            <div>
+                                <div class="text-3xl font-black">5 credits</div>
+                                <div class="text-sm text-slate-300">Uppsala University course</div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4 pt-4 border-t border-slate-700">
+                                <div>
+                                    <div class="text-2xl font-bold text-blue-400">€1600</div>
+                                    <div class="text-xs text-slate-400">Professional track</div>
+                                </div>
+                                <div>
+                                    <div class="text-2xl font-bold text-emerald-400">Free</div>
+                                    <div class="text-xs text-slate-400">EU students</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-5 space-y-3 text-sm text-slate-600">
+                        <div class="flex justify-between border-b border-slate-200 pb-2">
+                            <span>Instructor</span>
+                            <strong>David Sumpter</strong>
+                        </div>
+                        <div class="flex justify-between border-b border-slate-200 pb-2">
+                            <span>Data providers</span>
+                            <strong>Wyscout, StatsBomb, Metrica</strong>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Focus</span>
+                            <strong>Football analytics</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-16">
+        <section id="about" class="mb-20">
+            <div class="max-w-3xl mb-10">
+                <p class="text-sm font-semibold uppercase tracking-[0.25em] text-blue-700">Why this course</p>
+                <h2 class="mt-3 text-3xl md:text-4xl font-black text-slate-900">Mathematical modelling is creative, not formulaic.</h2>
+            </div>
+            <div class="grid md:grid-cols-2 gap-8 text-slate-700 leading-relaxed">
+                <div class="course-card glass rounded-2xl p-6 shadow-sm">
+                    <p>
+                        The course is not a standard maths class. We do not start from page one of a textbook and march through one method after another. Instead, we learn the right mathematical tools for each football problem: visualisation, probability, geometry, self-propelled particle models, and machine learning.
+                    </p>
+                </div>
+                <div class="course-card glass rounded-2xl p-6 shadow-sm">
+                    <p>
+                        Abstract ideas become concrete in context. Probability theory can feel mathematical on paper, but in football we see it clearly through goals, shots, possession chains and passing patterns. The result is a more intuitive understanding of the models behind modern analysis.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <section id="paths" class="mb-20">
+            <div class="max-w-3xl mb-10">
+                <p class="text-sm font-semibold uppercase tracking-[0.25em] text-emerald-700">Two ways to do this course</p>
+                <h2 class="mt-3 text-3xl md:text-4xl font-black text-slate-900">Choose the route that matches your background.</h2>
+            </div>
+            <div class="grid lg:grid-cols-2 gap-8">
+                <article class="course-card rounded-3xl border border-slate-200 bg-white p-7 shadow-sm">
+                    <div class="inline-flex items-center px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-bold uppercase tracking-[0.2em]">Students</div>
+                    <h3 class="mt-5 text-2xl font-black text-slate-900">University pathway</h3>
+                    <p class="mt-4 text-slate-600 leading-relaxed">
+                        This is a 5 credit course at Uppsala University, taught online from late August to the end of October. It is free for EU citizens and available as a paid course for non-EU students.
+                    </p>
+                    <ul class="mt-5 space-y-3 text-slate-700">
+                        <li>• Tutorials with David Sumpter and a teaching assistant</li>
+                        <li>• Individual hand-ins and group work</li>
+                        <li>• Applications open in March/April each year</li>
+                    </ul>
+                </article>
+
+                <article class="course-card rounded-3xl border border-slate-200 bg-white p-7 shadow-sm">
+                    <div class="inline-flex items-center px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold uppercase tracking-[0.2em]">Professionals</div>
+                    <h3 class="mt-5 text-2xl font-black text-slate-900">Industry pathway</h3>
+                    <p class="mt-4 text-slate-600 leading-relaxed">
+                        For football organisations, it is possible to take this course as part of further education. The professional track has less rigid entry requirements and allows participants to work with their own club data.
+                    </p>
+                    <ul class="mt-5 space-y-3 text-slate-700">
+                        <li>• €1600 per person</li>
+                        <li>• Discounts for multiple participants per organisation</li>
+                        <li>• Delivered by Twelve Football</li>
+                    </ul>
+                </article>
+            </div>
+        </section>
+
+        <section class="mb-20">
+            <div class="max-w-3xl mb-10">
+                <p class="text-sm font-semibold uppercase tracking-[0.25em] text-violet-700">Required background</p>
+                <h2 class="mt-3 text-3xl md:text-4xl font-black text-slate-900">You should be comfortable with mathematics and programming.</h2>
+            </div>
+            <div class="glass rounded-3xl p-7 shadow-sm">
+                <p class="text-slate-700 leading-relaxed">
+                    When the course is taught at Uppsala University, students are expected to have studied statistics, linear algebra and calculus at university level. The course is designed for late undergraduate or master’s students, and there are starter materials for Python and statistics, though the learning curve is steep without that background. In short, you should have a real interest in football and be prepared to learn mathematics and programming in parallel.
+                </p>
+            </div>
+        </section>
+
+        <section class="mb-20">
+            <div class="max-w-3xl mb-10">
+                <p class="text-sm font-semibold uppercase tracking-[0.25em] text-amber-700">History</p>
+                <h2 class="mt-3 text-3xl md:text-4xl font-black text-slate-900">Built from years of football analytics work and teaching.</h2>
+            </div>
+            <div class="grid lg:grid-cols-[1.2fr_0.8fr] gap-8">
+                <div class="glass rounded-3xl p-7 shadow-sm text-slate-700 leading-relaxed">
+                    <p>
+                        The course grew out of Friends of Tracking and was recorded during the Covid-19 lockdown in April and May 2020. It brought together club analysts and researchers working at the leading edge of the sport, including data scientists from Barcelona, Benfica, Liverpool, Manchester City, Hammarby and more. The content was originally shared on the Friends of Tracking YouTube channel before becoming a structured course.
+                    </p>
+                    <p class="mt-4">
+                        The course also builds on David Sumpter’s book, Soccermatics, and extends the ideas beyond the book with additional mathematical explanations and examples. It is designed to help students understand the analytical skills needed to model and understand football at a deeper level.
+                    </p>
+                </div>
+                <div class="rounded-3xl bg-slate-900 text-white p-7 shadow-xl shadow-slate-200/60">
+                    <p class="text-sm uppercase tracking-[0.2em] text-slate-400">Highlights</p>
+                    <ul class="mt-6 space-y-4 text-slate-200">
+                        <li>• Built with examples from world-class clubs and national teams</li>
+                        <li>• Uses data from Wyscout, StatsBomb, Metrica and others</li>
+                        <li>• Includes modern research from elite football analytics groups</li>
+                        <li>• Combines theory and application in practical settings</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section id="content" class="mb-20">
+            <div class="max-w-3xl mb-10">
+                <p class="text-sm font-semibold uppercase tracking-[0.25em] text-red-700">Contents</p>
+                <h2 class="mt-3 text-3xl md:text-4xl font-black text-slate-900">A curriculum built around data-driven football understanding.</h2>
+            </div>
+            <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-5">
+                <div class="course-card rounded-2xl bg-white border border-slate-200 p-5 shadow-sm"><h3 class="font-bold text-slate-900">1. Event Data</h3><p class="mt-2 text-sm text-slate-600">Visualising football, plotting shots and passes, passing networks, heat maps and attacking play.</p></div>
+                <div class="course-card rounded-2xl bg-white border border-slate-200 p-5 shadow-sm"><h3 class="font-bold text-slate-900">2. Models</h3><p class="mt-2 text-sm text-slate-600">Statistical models, linear regression, expected goals and the geometry of shooting.</p></div>
+                <div class="course-card rounded-2xl bg-white border border-slate-200 p-5 shadow-sm"><h3 class="font-bold text-slate-900">3. Scouting</h3><p class="mt-2 text-sm text-slate-600">Statistical scouting, radar plots, spreadsheet scouting and alternative scouting methods.</p></div>
+                <div class="course-card rounded-2xl bg-white border border-slate-200 p-5 shadow-sm"><h3 class="font-bold text-slate-900">4. Valuing actions</h3><p class="mt-2 text-sm text-slate-600">Markov chains, expected threat, action-based modelling and value in context.</p></div>
+                <div class="course-card rounded-2xl bg-white border border-slate-200 p-5 shadow-sm"><h3 class="font-bold text-slate-900">5. Randomness</h3><p class="mt-2 text-sm text-slate-600">Simulating matches, predicting outcomes and measuring team KPIs over time.</p></div>
+                <div class="course-card rounded-2xl bg-white border border-slate-200 p-5 shadow-sm"><h3 class="font-bold text-slate-900">6. Pitch control</h3><p class="mt-2 text-sm text-slate-600">Voronoi diagrams, controlling space, pass probability and defensive behaviour.</p></div>
+                <div class="course-card rounded-2xl bg-white border border-slate-200 p-5 shadow-sm"><h3 class="font-bold text-slate-900">7. Positioning</h3><p class="mt-2 text-sm text-slate-600">Off-ball runs, movement metrics and player-position aware xG models.</p></div>
+                <div class="course-card rounded-2xl bg-white border border-slate-200 p-5 shadow-sm"><h3 class="font-bold text-slate-900">8. Physical data</h3><p class="mt-2 text-sm text-slate-600">Distance-based fitness metrics and the link between EPV added and distance covered.</p></div>
+                <div class="course-card rounded-2xl bg-white border border-slate-200 p-5 shadow-sm"><h3 class="font-bold text-slate-900">9. Clustering</h3><p class="mt-2 text-sm text-slate-600">Clustering progressive passes and identifying player archetypes.</p></div>
+                <div class="course-card rounded-2xl bg-white border border-slate-200 p-5 shadow-sm"><h3 class="font-bold text-slate-900">10. Web apps</h3><p class="mt-2 text-sm text-slate-600">Streamlit, visualisation and community-driven football products.</p></div>
+            </div>
+        </section>
+
+        <section id="tools" class="mb-10">
+            <div class="max-w-3xl mb-10">
+                <p class="text-sm font-semibold uppercase tracking-[0.25em] text-cyan-700">Interactive tools</p>
+                <h2 class="mt-3 text-3xl md:text-4xl font-black text-slate-900">Try the football analytics demos.</h2>
+            </div>
+            <div class="grid md:grid-cols-3 gap-6">
+                <a href="match_simulator.html" class="course-card block rounded-3xl bg-white border border-slate-200 p-6 shadow-sm">
+                    <div class="text-sm font-semibold uppercase tracking-[0.2em] text-blue-700">Simulator</div>
+                    <h3 class="mt-4 text-2xl font-black text-slate-900">Match Goal Simulator</h3>
+                    <p class="mt-3 text-slate-600">Explore the Poisson distribution and how goal rates create the pattern behind match outcomes.</p>
+                </a>
+
+                <a href="odds_calculator.html" class="course-card block rounded-3xl bg-white border border-slate-200 p-6 shadow-sm">
+                    <div class="text-sm font-semibold uppercase tracking-[0.2em] text-red-700">Calculator</div>
+                    <h3 class="mt-4 text-2xl font-black text-slate-900">Match Odds Predictor</h3>
+                    <p class="mt-3 text-slate-600">Estimate scoreline probabilities and result odds from team xG values.</p>
+                </a>
+
+                <a href="off_ball_threat_evaluator.html" class="course-card block rounded-3xl bg-white border border-slate-200 p-6 shadow-sm">
+                    <div class="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-700">Evaluator</div>
+                    <h3 class="mt-4 text-2xl font-black text-slate-900">Off-Ball Threat</h3>
+                    <p class="mt-3 text-slate-600">Visualise how runner positioning and defensive pressure affect pass probability and expected threat.</p>
+                </a>
+            </div>
+        </section>
+
+        <section class="pb-10">
+            <div class="glass rounded-3xl p-8 shadow-sm text-center">
+                <p class="text-sm font-semibold uppercase tracking-[0.25em] text-slate-500">Support the work</p>
+                <h2 class="mt-3 text-3xl md:text-4xl font-black text-slate-900">Buy one of David’s books or the Soccermatics T-shirt.</h2>
+                <p class="mt-4 max-w-2xl mx-auto text-slate-600 leading-relaxed">
+                    The best way to support the time devoted to creating this course is to buy one of David Sumpter’s books, or grab a themed T-shirt, mug or water bottle from Beautiful Equations.
+                </p>
+            </div>
+        </section>
+    </main>
+</body>
+</html>
