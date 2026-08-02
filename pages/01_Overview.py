@@ -44,7 +44,7 @@ st.markdown('<div class="hero-title">Learn football through mathematics, statist
 st.markdown(
     """
     This course is the most comprehensive education available on how to work with football data.
-    We learn how to understand the game using mathematical modelling, statistical reasoning and modern analytics.
+    We learn how to understand the game using mathematical modelling, statistical reasoning, and modern analytics, based on the original course created by David Sumpter.
     """
 )
 
@@ -61,7 +61,7 @@ with left:
     st.markdown(
         """
         <div class="card">
-            <p><strong>Creative modelling</strong></p>
+            <p><strong>Creative Modelling</strong></p>
             <p class="subtle">The course is not a standard maths class. We choose the right tools for each football question, from visualisation and probability to geometry, self-propelled particles and machine learning.</p>
         </div>
         """,

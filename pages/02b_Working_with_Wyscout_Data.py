@@ -1,3 +1,4 @@
+import matplotlib.pyplot as plt
 import streamlit as st
 
 st.set_page_config(page_title="Working with Wyscout Data")
@@ -63,9 +64,51 @@ st.markdown(
     ```python
     from mplsoccer import Pitch
     # Setting pitch_type handles the 100x100 scale and inverted Y automatically
-    pitch = Pitch(pitch_type='wyscout', pitch_color='#aabb99')
+    pitch = Pitch(pitch_type='wyscout', pitch_colour='#aabb99')
     ```
+    """
+)
 
+fig, ax = plt.subplots(figsize=(7, 4.5))
+ax.set_xlim(0, 100)
+ax.set_ylim(0, 100)
+ax.invert_yaxis()  # y=0 at the top touchline, matching Wyscout's convention
+ax.set_facecolor("#1e2521")
+fig.patch.set_alpha(0)
+
+ax.add_patch(plt.Rectangle((0, 0), 100, 100, fill=False, edgecolor="white", linewidth=1.5))
+ax.axvline(50, color="white", linewidth=1, alpha=0.5)
+ax.add_patch(plt.Rectangle((0, 21.1), 16.5, 57.8, fill=False, edgecolor="white", linewidth=1, alpha=0.5))
+ax.add_patch(plt.Rectangle((83.5, 21.1), 16.5, 57.8, fill=False, edgecolor="white", linewidth=1, alpha=0.5))
+
+origin, destination = (20, 80), (45, 60)
+ax.annotate(
+    "", xy=destination, xytext=origin,
+    arrowprops={"arrowstyle": "->", "color": "#00ff88", "linewidth": 2},
+)
+ax.scatter(*origin, color="white", zorder=5, s=40)
+ax.scatter(*destination, color="#00ff88", zorder=5, s=40)
+ax.annotate("origin (20, 80)", origin, textcoords="offset points", xytext=(8, 8), color="white", fontsize=9)
+ax.annotate("destination (45, 60)", destination, textcoords="offset points", xytext=(8, -14), color="#00ff88", fontsize=9)
+
+ax.text(2, -4, "x = 0\ndefending goal", color="white", fontsize=8, ha="left")
+ax.text(98, -4, "x = 100\nattacking goal", color="white", fontsize=8, ha="right")
+ax.text(-2, 2, "y = 0 (top touchline)", color="white", fontsize=8, ha="left", va="top", rotation=0)
+ax.text(-2, 98, "y = 100 (bottom touchline)", color="white", fontsize=8, ha="left", va="bottom")
+
+ax.set_xticks([])
+ax.set_yticks([])
+for spine in ax.spines.values():
+    spine.set_visible(False)
+
+st.pyplot(fig)
+st.caption(
+    "The example event from the code above: an action starting at (20, 80), near the defending team's top-side "
+    "touchline, ending at (45, 60), further upfield and slightly infield."
+)
+
+st.markdown(
+    """
     ---
 
     ## 3. Unpacking the `tags` Column
