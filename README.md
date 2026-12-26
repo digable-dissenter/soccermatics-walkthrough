@@ -20,7 +20,7 @@ To run the application locally, follow these steps:
 
 ### 1. Prerequisites
 
-Make sure you have Python 3.8+ installed on your system.
+Make sure you have Python 3.13+ installed on your system. [uv](https://docs.astral.sh/uv/) is recommended but not required.
 
 ### 2. Clone the Repository
 
@@ -31,18 +31,55 @@ cd soccermatics-walkthrough
 
 ### 3. Install Dependencies
 
-The application relies on several Python libraries. You can install them using pip:
+With uv (uses the committed `uv.lock` for reproducible installs):
 
 ```bash
-pip install streamlit pandas numpy matplotlib mplsoccer statsmodels statsbombpy
+uv sync
 ```
 
-### 4. Run the Application
+Or with pip:
 
-Once the dependencies are installed, you can launch the Streamlit app with a single command:
+```bash
+pip install streamlit pandas numpy matplotlib altair mplsoccer statsmodels scipy scikit-learn xgboost shap
+```
+
+> **Note:** The app reads StatsBomb data live through `mplsoccer.Sbopen()` — no API key needed. The official
+> [`statsbombpy`](https://github.com/hudl/statsbombpy) package is a useful alternative for streaming the same
+> open data (`pip install statsbombpy`), but is not required by the app itself.
+
+### 4. Add the Wyscout dataset (required for most pages)
+
+Many pages analyse the 2017/18 Wyscout event data locally. Download the
+[Soccer match event dataset](https://figshare.com/collections/Soccer_match_event_dataset/4415000/2) and extract it
+into `data/Wyscout/` so the folder contains, at minimum:
+
+```
+data/Wyscout/
+├── events_England.json      # raw events (large, ~180 MB)
+├── events_England.parquet   # optional: derived, much faster to load
+├── matches_England.json
+├── players.json
+├── teams.json
+└── ...                      # other competitions (Spain, Italy, Germany, France, World Cup, ...)
+```
+
+Pages that need this data degrade gracefully — they show a notice instead of crashing — but the xG/xT models,
+scouting pages, and interactive tools need `events_England.parquet` (or the JSON) plus `players.json` and
+`matches_England.json`.
+
+To regenerate the parquet from the raw JSON:
+
+```python
+import pandas as pd
+df = pd.read_json("data/Wyscout/events_England.json")
+df.to_parquet("data/Wyscout/events_England.parquet", index=False)
+```
+
+### 5. Run the Application
 
 ```bash
 streamlit run app.py
+# or: uv run streamlit run app.py
 ```
 
 Your web browser will open with the application running locally at `http://localhost:8501`.
@@ -59,4 +96,4 @@ The project is organized to be easily extensible:
 
 *   `app.py`: The main entry point for the Streamlit application. It defines the multi-page navigation structure.
 *   `pages/`: This directory contains all the individual pages (modules) of the course. Each `.py` file corresponds to a page in the sidebar navigation.
-*   `data/`: (Optional) A directory where you can store local data files, such as the Wyscout JSON dataset.
+*   `data/`: Gitignored directory for local data files — the Wyscout dataset described above.

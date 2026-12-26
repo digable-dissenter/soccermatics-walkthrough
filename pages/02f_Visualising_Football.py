@@ -115,6 +115,8 @@ st.markdown(
     Pass maps work the same way but with a start and end point, showing where a pass came from and where it ended up. Pass maps of Liverpool's 2019-20 full backs, Trent Alexander-Arnold and Andy Robertson, captured very well how they contributed to attacking play: Alexander-Arnold often passed early to Robertson, switching the direction of play, while Robertson would pass back to the other side, finding Salah or Firmino.
     """
 )
+if st.button("Now go in to plotting shots and learn how to make plots like this yourself"):
+    st.switch_page("pages/02h_Plotting_Shots.py")
 
 st.markdown("---")
 st.header("2. Passing networks")

@@ -5,9 +5,15 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "altair>=5.0.0",
     "matplotlib>=3.11.1",
     "mplsoccer>=1.8.0",
+    "numpy>=2.0.0",
+    "pandas>=2.2.0",
+    "scikit-learn>=1.9.0",
     "scipy>=1.18.0",
+    "shap>=0.52.0",
     "statsmodels>=0.14.6",
     "streamlit>=1.60.0",
+    "xgboost>=3.4.1",
 ]

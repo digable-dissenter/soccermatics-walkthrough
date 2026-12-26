@@ -276,8 +276,8 @@ print(model.summary())
 st.markdown("---")
 col1, col2 = st.columns(2)
 with col1:
-    if st.button("Back to Visualising Football"):
-        st.switch_page("pages/02f_Visualising_Football.py")
+    if st.button("Back to Case study: Possession"):
+        st.switch_page("pages/02s_Case_Study_Possession.py")
 with col2:
-    if st.button("Next: Explore Wyscout Data Format"):
-        st.switch_page("pages/02b_Working_with_Wyscout_Data.py")
+    if st.button("Next: Fitting the xG Model"):
+        st.switch_page("pages/02u_Fitting_the_xG_Model.py")
